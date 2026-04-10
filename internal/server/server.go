@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"drakon-web/internal/drakon"
 )
 
 // Server serves DrakonHub static assets and a REST API for diagram files.
@@ -140,6 +142,13 @@ func (s *Server) apiOpen(w http.ResponseWriter, r *http.Request) {
 		httpError(w, 404, "read: %v", err)
 		return
 	}
+	// Validate on load — warn in server log but still serve the file.
+	// Rejecting on open would lock out files that need manual repair
+	// in the editor. The save guard prevents new corruption.
+	result := drakon.Validate(data)
+	if !result.Valid() {
+		log.Printf("WARNING: %s has validation errors: %v", p, result.Errors)
+	}
 	writeJSON(w, map[string]any{"content": string(data), "path": p})
 }
 
@@ -158,6 +167,19 @@ func (s *Server) apiSave(w http.ResponseWriter, r *http.Request) {
 		httpError(w, 400, "%v", err)
 		return
 	}
+	// Validate diagram before saving — reject bad charts rather than
+	// letting the frontend crash on next load.
+	result := drakon.Validate(req.Diagram)
+	if !result.Valid() {
+		log.Printf("validation failed for %s: %v", p, result.Errors)
+		writeJSON(w, map[string]any{
+			"ok":       false,
+			"errors":   result.Errors,
+			"warnings": result.Warnings,
+		})
+		return
+	}
+
 	if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
 		httpError(w, 500, "mkdir: %v", err)
 		return
@@ -167,7 +189,11 @@ func (s *Server) apiSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("saved %s (%d bytes)", p, len(req.Diagram))
-	writeJSON(w, map[string]any{"ok": true})
+	resp := map[string]any{"ok": true}
+	if len(result.Warnings) > 0 {
+		resp["warnings"] = result.Warnings
+	}
+	writeJSON(w, resp)
 }
 
 // POST /api/export-png  { "name": "...", "data": "<base64 or data-url>" }
