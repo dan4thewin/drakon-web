@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# dw-start — launch drakon-web detached with logging
+setup_bash() { set -eu; }
+setup_vars() {
+  prog=${0##*/}
+  dir="$(cd "$(dirname "$0")" && pwd)"
+  bin="$dir/drakon-web"
+  [[ -x "$bin" ]] || { echo "$prog: $bin not found" >&2; exit 1; }
+}
+main() {
+  setup_bash; setup_vars
+  local log=/tmp/$prog.$(date +%a).log
+  # Kill any existing instance
+  pkill -f './drakon-web' 2>/dev/null || true
+  sleep 0.3
+  cd "$dir"
+  "$bin" "$@" >>"$log" 2>&1 &
+  disown -h
+  echo "$prog: launched pid $! (log: $log)"
+  sleep 1
+  if kill -0 $! 2>/dev/null; then
+    echo "$prog: running"
+  else
+    echo "$prog: FAILED — check $log"
+    tail -5 "$log"
+    exit 1
+  fi
+}
+main "$@"

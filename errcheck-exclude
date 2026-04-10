@@ -1,0 +1,2 @@
+(*encoding/json.Encoder).Encode
+(net/http.ResponseWriter).Write
