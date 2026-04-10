@@ -1,0 +1,19 @@
+{
+  "name": "drakon-web",
+  "version": "1.0.0",
+  "description": "A lightweight Go HTTP server that serves [DrakonHub Desktop](https://github.com/stepan-mitkin/drakonhub_desktop)'s JavaScript/CSS/HTML as a web app accessible from any browser.",
+  "main": "bridge.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "jsdom": "^29.0.2"
+  },
+  "dependencies": {
+    "canvas": "^3.2.3"
+  }
+}
